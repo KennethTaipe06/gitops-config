@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sri-facturacion
+spec:
+  replicas: {{ .Values.app.replicas }}
+  selector:
+    matchLabels:
+      app: sri-facturacion
+  template:
+    metadata:
+      labels:
+        app: sri-facturacion
+    spec:
+      containers:
+        - name: sri-facturacion
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          ports:
+            - containerPort: {{ .Values.app.port }}
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: {{ .Values.app.port | quote }}
+            - name: DB_HOST
+              value: "postgres"
+            - name: DB_PORT
+              value: {{ .Values.postgres.port | quote }}
+            - name: DB_NAME
+              value: {{ .Values.postgres.db | quote }}
+            - name: DB_USER
+              value: {{ .Values.postgres.user | quote }}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sri-facturacion-secrets
+                  key: DB_PASSWORD
+            - name: REDIS_HOST
+              value: "redis"
+            - name: REDIS_PORT
+              value: {{ .Values.redis.port | quote }}
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sri-facturacion-secrets
+                  key: ENCRYPTION_KEY
+            - name: ENCRYPTION_SALT
+              valueFrom:
+                secretKeyRef:
+                  name: sri-facturacion-secrets
+                  key: ENCRYPTION_SALT
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: sri-facturacion-secrets
+                  key: JWT_SECRET
+          readinessProbe:
+            httpGet:
+              path: /status
+              port: {{ .Values.app.port }}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sri-facturacion
+spec:
+  selector:
+    app: sri-facturacion
+  ports:
+    - port: 80
+      targetPort: {{ .Values.app.port }}

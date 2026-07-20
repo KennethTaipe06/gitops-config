@@ -1,0 +1,25 @@
+# El pipeline (stage Deploy) SOLO actualiza image.tag en este archivo.
+image:
+  repository: 514314268971.dkr.ecr.us-east-1.amazonaws.com/sri-facturacion
+  tag: latest
+
+app:
+  replicas: 1
+  port: 3001
+
+postgres:
+  image: public.ecr.aws/docker/library/postgres:16-alpine
+  db: db_sri
+  user: postgres
+  password: postgres # ponytail: demo. En real iría en un Secret externo / SealedSecret
+  port: 5432
+
+redis:
+  image: public.ecr.aws/docker/library/redis:7-alpine
+  port: 6379
+
+# Secretos de la app (demo). En producción: External Secrets / SealedSecrets, no en git.
+secrets:
+  encryptionKey: "change-me-32-byte-encryption-key0"
+  encryptionSalt: "change-me-salt-value"
+  jwtSecret: "change-me-jwt-secret-key-32bytes0"
